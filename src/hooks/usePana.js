@@ -13,7 +13,9 @@ async function invokePana(supabase, body, retry = true) {
     }
     let msg = "No pude hablar con Pana";
     try { msg = (await error.context.json()).error ?? msg; } catch {}
-    throw new Error(msg);
+    const failure = new Error(msg);
+    failure.status = status;
+    throw failure;
   }
   return data;
 }
@@ -30,6 +32,8 @@ export function usePana(supabase) {
 
   const send = useCallback(async (text) => {
     if (!text?.trim() || loading) return;
+    const history = [...messagesRef.current, { role: "user", content: text }]
+      .slice(-20).map((m) => ({ role: m.role, content: m.content }));
     setMessages((m) => [...m, { role: "user", content: text }]);
     setLoading(true);
     setError(null);
@@ -47,8 +51,8 @@ export function usePana(supabase) {
     } catch (e) {
       // Respaldo: si Pana v3 falla, responde el chat anterior (rapid-endpoint) para no dejar al usuario sin respuesta.
       try {
-        const history = [...messagesRef.current, { role: "user", content: text }]
-          .slice(-20).map((m) => ({ role: m.role, content: m.content }));
+        // Never bypass the main service after a denial, validation error or quota.
+        if (e.status && e.status < 500) throw e;
         const { data } = await supabase.functions.invoke("rapid-endpoint", { body: { messages: history } });
         const reply = data?.choices?.[0]?.message?.content;
         if (!reply) throw e;

@@ -4,6 +4,7 @@
 //   · "Invita a un pana" (epaleapp.online/i/<usuario>) con contador e insignia Embajador
 //   · Completar perfil cuando alguien entra con Google por primera vez
 import { useEffect, useState } from "react";
+import { encodeSafe, preview } from "./lib/safe-uri.js";
 
 export const SITE = "https://epaleapp.online";
 const REF_KEY = "epale_ref";
@@ -18,13 +19,13 @@ const TIPOS = { job: "Trabajo", housing: "Vivienda", service: "Servicio", help: 
 
 // ---------- links ----------
 export const linkPost = (id) => `${SITE}/p/${id}`;
-export const linkInvitacion = (username) => `${SITE}/i/${encodeURIComponent(username)}`;
+export const linkInvitacion = (username) => `${SITE}/i/${encodeSafe(username)}`;
 
 export function compartirPostWhatsApp(post) {
   const tipo = TIPOS[post.type];
   const intro = tipo ? `${tipo} en Épale` : `Mira esto en Épale`;
-  const texto = `${intro}: "${String(post.content ?? "").slice(0, 120)}${String(post.content ?? "").length > 120 ? "…" : ""}"\n${linkPost(post.id)}`;
-  return "https://wa.me/?text=" + encodeURIComponent(texto);
+  const texto = `${intro}: "${preview(post.content, 120)}"\n${linkPost(post.id)}`;
+  return "https://wa.me/?text=" + encodeSafe(texto);
 }
 
 // ---------- parámetros de la URL ----------
@@ -173,7 +174,7 @@ export function InvitaCard({ supabase, userId, C }) {
     try {
       if (navigator.share) { await navigator.share({ title: "Épale", text: texto }); return; }
     } catch { /* cancelado */ }
-    window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank", "noopener");
+    window.open("https://wa.me/?text=" + encodeSafe(texto), "_blank", "noopener");
   }
   async function copiar() {
     try { await navigator.clipboard.writeText(link); setCopiado(true); setTimeout(() => setCopiado(false), 2000); } catch { /* nada */ }

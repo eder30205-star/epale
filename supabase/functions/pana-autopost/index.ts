@@ -1,3 +1,4 @@
+import { isInternal } from "../_shared/internal-auth.ts";
 // supabase/functions/pana-autopost/index.ts
 // Pana publica solo con su cuenta "Pana IA". Lo llama pg_cron (ver supabase/sql/pana-autopost.sql).
 //   job "diario"  → dólar del día + revisión de estafas
@@ -367,6 +368,8 @@ async function avisarAdmins(n: number) {
 
 // ---------- servidor ----------
 Deno.serve(async (req) => {
+  if (req.method !== "POST") return json({error:"Método no permitido"},405);
+  if (!isInternal(req)) return json({error:"No autorizado"},401);
   try {
     const { job = "diario" } = await req.json().catch(() => ({}));
     const { data: cfg, error } = await sb.from("pana_bot").select("modo, bot_user_id, bot_name").eq("id", 1).single();
@@ -398,6 +401,6 @@ Deno.serve(async (req) => {
     return json({ job, modo: cfg.modo, creados: ids.length });
   } catch (e) {
     console.error(e);
-    return json({ error: e instanceof Error ? e.message : String(e) }, 500);
+    return json({ error: "Error interno" }, 500);
   }
 });

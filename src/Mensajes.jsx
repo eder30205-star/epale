@@ -202,12 +202,12 @@ export function Chat({ supabase, userId, otro, C, onBack, onLeido }) {
   async function alternarBloqueo() {
     setMenu(false);
     if (bloqueado) {
-      await supabase.from("bloqueos").delete().eq("quien", userId).eq("bloqueado", otro.id);
-      setBloqueado(false);
+      const {error} = await supabase.from("bloqueos").delete().eq("quien", userId).eq("bloqueado", otro.id);
+      if (!error) { setBloqueado(false); window.dispatchEvent(new Event("epale:blocks-changed")); }
     } else {
       if (!confirm("¿Bloquear a esta persona? No podrá escribirte y tú tampoco a ella.")) return;
       const { error } = await supabase.from("bloqueos").insert({ quien: userId, bloqueado: otro.id });
-      if (!error) setBloqueado(true);
+      if (!error) { setBloqueado(true); window.dispatchEvent(new Event("epale:blocks-changed")); }
     }
   }
 
