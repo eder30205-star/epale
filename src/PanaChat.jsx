@@ -3,6 +3,7 @@
 // y acciones que el usuario confirma con un botón (publicar, comentar, seguir).
 import React, { useEffect, useRef, useState } from "react";
 import { usePana } from "./hooks/usePana.js";
+import PanaWorkspace from "./components/PanaWorkspace.jsx";
 
 const SUGERENCIAS = [
   "Busca cuartos en alquiler en mi país",
@@ -13,10 +14,11 @@ const SUGERENCIAS = [
   "¿Qué hay de nuevo en mi país esta semana?",
   "¿Este aviso es estafa? (pega el texto)",
   "¿Tengo flechas nuevas en Flechao?",
+  "Ayúdame a programar un recordatorio",
 ];
 
-const ACCION = { publicar_post: "Publicar", comentar: "Comentar", seguir: "Seguir", aprobar_autopost: "Publicar", modo_bot: "Cambiar" };
-const HECHO = { publicar_post: "Publicado ✓", comentar: "Comentado ✓", seguir: "Siguiendo ✓", aprobar_autopost: "Publicado como Pana IA ✓", modo_bot: "Modo cambiado ✓" };
+const ACCION = { publicar_post: "Publicar", comentar: "Comentar", seguir: "Seguir", aprobar_autopost: "Publicar", modo_bot: "Cambiar", crear_recordatorio: "Programar" };
+const HECHO = { publicar_post: "Publicado ✓", comentar: "Comentado ✓", seguir: "Siguiendo ✓", aprobar_autopost: "Publicado como Pana IA ✓", modo_bot: "Modo cambiado ✓", crear_recordatorio: "Recordatorio programado ✓" };
 
 export default function PanaChat({ supabase, theme, onClose }) {
   const C = theme;
@@ -25,6 +27,7 @@ export default function PanaChat({ supabase, theme, onClose }) {
   const [listening, setListening] = useState(false);
   const [voice, setVoice] = useState(() => { try { return localStorage.getItem("pana_voz") === "1"; } catch { return false; } });
   const [history, setHistory] = useState(false);
+  const [workspace,setWorkspace]=useState(false);
   const [done, setDone] = useState([]); // [{ id, text }]
   const bottomRef = useRef(null);
   const lastSpoken = useRef(0);
@@ -58,6 +61,7 @@ export default function PanaChat({ supabase, theme, onClose }) {
 
   async function resolve(a, ok) {
     const res = ok ? await pana.confirm(a.id) : await pana.cancel(a.id);
+    if (!res) return;
     const label = ok ? (res?.ok === false ? `No se pudo: ${res.error ?? "error"}` : HECHO[a.type] ?? "Hecho ✓") : "Cancelado";
     setDone((d) => [...d, { id: a.id, text: `${label} — ${a.resumen}` }]);
   }
@@ -102,10 +106,12 @@ export default function PanaChat({ supabase, theme, onClose }) {
           <div style={{ fontSize: 11, color: C.muted, fontFamily: "'Inter',sans-serif" }}>Tu asistente venezolano 🇻🇪</div>
         </div>
         <button onClick={toggleVoice} aria-pressed={voice} title={voice ? "Silenciar a Pana" : "Escuchar a Pana"} style={{ ...btn, fontSize: 18 }}>{voice ? "🔊" : "🔇"}</button>
+        <button onClick={()=>setWorkspace(true)} style={btn}>Tareas</button>
         <button onClick={openHistory} style={btn}>Historial</button>
         <button onClick={() => { pana.newConversation(); setDone([]); }} style={btn}>Nueva</button>
       </div>
 
+      {workspace&&<PanaWorkspace supabase={supabase} theme={C} onClose={()=>setWorkspace(false)}/>}
       {/* Mensajes */}
       <div style={{ flex: 1, overflowY: "auto", padding: 16, WebkitOverflowScrolling: "touch" }}>
         {empty && (

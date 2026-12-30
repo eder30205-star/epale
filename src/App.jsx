@@ -1,3 +1,6 @@
+import { encodeSafe, preview, parseAuthFragment } from "./lib/safe-uri.js";
+import PostErrorBoundary from "./components/PostErrorBoundary.jsx";
+import { CommunityProtection, useCommunityProtection } from "./components/CommunityProtection.jsx";
 // Epale v2.1 - 2026-06-12
 import { useState, useEffect } from "react";
 
@@ -105,7 +108,7 @@ var api = {
   },
   getFollowing: function(uid) { return fetchAuth(SUPA_URL+"/rest/v1/follows?follower_id=eq."+uid+"&select=following_name",{headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();}); },
   follow: function(uid, name) { return fetchAuth(SUPA_URL+"/rest/v1/follows",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPA_KEY,"Authorization":"Bearer "+getToken(),"Prefer":"resolution=merge-duplicates"},body:JSON.stringify({follower_id:uid,following_name:name})}).then(function(r){return r.json();}).catch(function(){}); },
-  unfollow: function(uid, name) { return fetchAuth(SUPA_URL+"/rest/v1/follows?follower_id=eq."+uid+"&following_name=eq."+encodeURIComponent(name),{method:"DELETE",headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();}).catch(function(){}); },
+  unfollow: function(uid, name) { return fetchAuth(SUPA_URL+"/rest/v1/follows?follower_id=eq."+uid+"&following_name=eq."+encodeSafe(name),{method:"DELETE",headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();}).catch(function(){}); },
   getSaved: function(uid) { return fetchAuth(SUPA_URL+"/rest/v1/saved_posts?user_id=eq."+uid+"&select=post_id",{headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();}); },
   savePost: function(uid, postId) { return fetchAuth(SUPA_URL+"/rest/v1/saved_posts",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPA_KEY,"Authorization":"Bearer "+getToken(),"Prefer":"resolution=merge-duplicates"},body:JSON.stringify({user_id:uid,post_id:String(postId)})}).then(function(r){return r.json();}).catch(function(){}); },
   unsavePost: function(uid, postId) { return fetchAuth(SUPA_URL+"/rest/v1/saved_posts?user_id=eq."+uid+"&post_id=eq."+String(postId),{method:"DELETE",headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();}).catch(function(){}); },
@@ -122,7 +125,7 @@ var api = {
   getNotifications: function(userId) { return fetchAuth(SUPA_URL+"/rest/v1/notifications?user_id=eq."+userId+"&select=*&order=created_at.desc&limit=20",{headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();}); },
   addNotification: function(userId, fromName, type, postId) { return fetchAuth(SUPA_URL+"/rest/v1/notifications",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()},body:JSON.stringify({user_id:userId,from_name:fromName,type:type,post_id:String(postId)})}).then(function(r){return r.json();}).catch(function(){}); },
   markNotifsRead: function(userId) { return fetchAuth(SUPA_URL+"/rest/v1/notifications?user_id=eq."+userId,{method:"PATCH",headers:{"Content-Type":"application/json","apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()},body:JSON.stringify({read:true})}).then(function(r){return r.json();}).catch(function(){}); },
-  searchPosts: function(query) { var q=encodeURIComponent(query); return fetch(SUPA_URL+"/rest/v1/posts?or=(content.ilike.*"+q+"*,name.ilike.*"+q+"*)&select=*&order=created_at.desc&limit=30",{headers:{"apikey":SUPA_KEY}}).then(function(r){return r.json();}); },
+  searchPosts: function(query) { var q=encodeSafe(query); return fetch(SUPA_URL+"/rest/v1/posts?or=(content.ilike.*"+q+"*,name.ilike.*"+q+"*)&select=*&order=created_at.desc&limit=30",{headers:{"apikey":SUPA_KEY}}).then(function(r){return r.json();}); },
   signInWithGoogle: function() {
     return supabase.auth.signInWithOAuth({
       provider: "google",
@@ -137,10 +140,10 @@ var api = {
       .catch(function(){return [];});
   },
   getProfileByName: function(name) {
-    return fetch(SUPA_URL+"/rest/v1/profiles?name=eq."+encodeURIComponent(name)+"&select=*",{headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();});
+    return fetch(SUPA_URL+"/rest/v1/profiles?name=eq."+encodeSafe(name)+"&select=*",{headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();});
   },
   getPostsByName: function(name) {
-    return fetch(SUPA_URL+"/rest/v1/posts?name=eq."+encodeURIComponent(name)+"&select=*&order=created_at.desc&limit=30",{headers:{"apikey":SUPA_KEY}}).then(function(r){return r.json();});
+    return fetch(SUPA_URL+"/rest/v1/posts?name=eq."+encodeSafe(name)+"&select=*&order=created_at.desc&limit=30",{headers:{"apikey":SUPA_KEY}}).then(function(r){return r.json();});
   },
   deletePost: function(postId) {
     return fetchAuth(SUPA_URL+"/rest/v1/posts?id=eq."+postId,{method:"DELETE",headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.ok;}).catch(function(){ return false; });
@@ -162,7 +165,7 @@ var api = {
     return fetchAuth(SUPA_URL+"/rest/v1/posts?id=eq."+postId,{method:"PATCH",headers:{"Content-Type":"application/json","apikey":SUPA_KEY,"Authorization":"Bearer "+getToken(),"Prefer":"return=representation"},body:JSON.stringify({content:content})}).then(function(r){return r.json();}).catch(function(){ return null; });
   },
   searchProfiles: function(query) {
-    var q=encodeURIComponent(query);
+    var q=encodeSafe(query);
     return fetch(SUPA_URL+"/rest/v1/profiles?or=(name.ilike.*"+q+"*,username.ilike.*"+q+"*)&select=*&limit=20",{headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();});
   },
   getTopProfiles: function(city) {
@@ -186,8 +189,8 @@ const GR=["linear-gradient(135deg,#ffcc00,#1a4fa0)","linear-gradient(135deg,#1a4
 // Antes había posts de ejemplo inventados aquí. Se quitaron: el feed muestra solo posts reales
 // (de usuarios y de Pana IA, que publica varias veces al día en cada país).
 const SEED=[];
-const waShare=function(post,cityId){ var txt=post.name+" en Epale "+cityId+": "+post.content.slice(0,100)+"... Unete: https://epaleapp.online/"+cityId; return "https://wa.me/?text="+encodeURIComponent(txt); };
-const waInvite=function(cityId){ var txt="Epale pana! Estoy en Epale, la red de venezolanos en "+cityId+". Unete: https://epaleapp.online/"+cityId; return "https://wa.me/?text="+encodeURIComponent(txt); };
+const waShare=function(post,cityId){ var txt=post.name+" en Epale "+cityId+": "+preview(post.content,100,"...")+" Unete: https://epaleapp.online/"+cityId; return "https://wa.me/?text="+encodeSafe(txt); };
+const waInvite=function(cityId){ var txt="Epale pana! Estoy en Epale, la red de venezolanos en "+cityId+". Unete: https://epaleapp.online/"+cityId; return "https://wa.me/?text="+encodeSafe(txt); };
 var formatTime=function(ts){ if(!ts) return ""; if(typeof ts==="string"&&!ts.includes("T")&&!ts.includes("-")) return ts; var tsFixed=(typeof ts==="string"&&ts.includes("T")&&!ts.includes("Z")&&!ts.includes("+"))?ts+"Z":ts; var d=new Date(tsFixed); if(isNaN(d.getTime())) return ts; var now=new Date(); var diff=Math.floor((now-d)/1000); if(diff<0) diff=0; if(diff<60) return "ahora"; if(diff<3600) return Math.floor(diff/60)+"min"; if(diff<86400) return Math.floor(diff/3600)+"h"; if(diff<604800) return Math.floor(diff/86400)+"d"; return d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear(); };
 
 function Av(props) {
@@ -285,7 +288,7 @@ function GifPicker(props) {
   var fetchGifs=function(q,pos){
     setLoading(true);
     var url=q
-      ? "https://tenor.googleapis.com/v2/search?q="+encodeURIComponent(q)+"&key="+TENOR_KEY+"&client_key=epaleapp&limit=20&media_filter=gif&contentfilter=medium"+(pos?"&pos="+pos:"")
+      ? "https://tenor.googleapis.com/v2/search?q="+encodeSafe(q)+"&key="+TENOR_KEY+"&client_key=epaleapp&limit=20&media_filter=gif&contentfilter=medium"+(pos?"&pos="+pos:"")
       : "https://tenor.googleapis.com/v2/featured?key="+TENOR_KEY+"&client_key=epaleapp&limit=20&media_filter=gif&contentfilter=medium"+(pos?"&pos="+pos:"");
     fetch(url).then(function(r){return r.json();}).then(function(data){
       if(data.results){
@@ -429,6 +432,9 @@ function VideoEmbed(props) {
 }
 
 function PostCard(props) {
+  return <PostErrorBoundary key={props.post?.id}><PostCardContent {...props}/></PostErrorBoundary>;
+}
+function PostCardContent(props) {
   var post=props.post,idx=props.idx,cityObj=props.cityObj,saved=props.saved,onSave=props.onSave,following=props.following||[],onFollow=props.onFollow,userName=props.userName||"",liked=props.liked||false,onLike=props.onLike||function(){},likedLoaded=props.likedLoaded||false,userPhoto=props.userPhoto||null;
   var TR=T[props.lang||"es"]||T.es;
   var [likeProcessing,setLikeProcessing]=useState(false);
@@ -463,7 +469,22 @@ function PostCard(props) {
   var commentInputRef=React.useRef(null);
   var [showCommentEmoji,setShowCommentEmoji]=useState(false);
   var [showMenu,setShowMenu]=useState(false);
-  var [blocked,setBlocked]=useState(false);
+  var protection=useCommunityProtection();
+  var blocked=!!protection?.blocked.has(post.user_id);
+  var [protectionError,setProtectionError]=useState("");
+  var [protectionBusy,setProtectionBusy]=useState(false);
+  async function updateBlock(block){
+    if(protectionBusy) return; setProtectionBusy(true); setProtectionError("");
+    try { await protection.changeBlock(post.user_id,block); setShowMenu(false); }
+    catch(e){setProtectionError(e.message);}
+    finally{setProtectionBusy(false);}
+  }
+  async function reportPost(reason){
+    if(protectionBusy) return; setProtectionBusy(true); setProtectionError("");
+    try { await protection.report(post.id,reason); setFlagDone(true); }
+    catch(e){setProtectionError(e.message);}
+    finally{setProtectionBusy(false);}
+  }
   var [deleted,setDeleted]=useState(false);
   var [deleting,setDeleting]=useState(false);
   var [editing,setEditing]=useState(false);
@@ -495,7 +516,8 @@ function PostCard(props) {
   if(deleted) return null;
   return (
     <div style={{background:blocked?"#f9f9f9":C.card,borderBottom:"1px solid "+C.border,opacity:blocked?0.6:1}}>
-      {blocked?(<div style={{padding:"12px 16px",display:"flex",alignItems:"center",justifyContent:"space-between"}}><span style={{fontSize:13,color:C.muted,fontFamily:"'Inter',sans-serif"}}>Contenido oculto.</span><button onClick={function(){setBlocked(false);}} style={{background:"none",border:"1px solid "+C.border,borderRadius:100,padding:"5px 14px",cursor:"pointer",fontFamily:"'Inter',sans-serif",fontSize:11,color:C.blue,fontWeight:600}}>Desbloquear</button></div>):(
+      {protectionError?<div role="alert" style={{padding:10,color:C.red}}>{protectionError}</div>:null}
+      {blocked?(<div style={{padding:"12px 16px",display:"flex",alignItems:"center",justifyContent:"space-between"}}><span style={{fontSize:13,color:C.muted,fontFamily:"'Inter',sans-serif"}}>Contenido oculto.</span><button disabled={protectionBusy} onClick={function(){updateBlock(false);}} style={{background:"none",border:"1px solid "+C.border,borderRadius:100,padding:"5px 14px",cursor:"pointer",fontFamily:"'Inter',sans-serif",fontSize:11,color:C.blue,fontWeight:600}}>Desbloquear</button></div>):(
         <div style={{padding:"14px 14px 0"}}>
           {t.badgeBg?<div style={{display:"inline-flex",background:t.badgeBg,borderRadius:20,padding:"3px 10px",marginBottom:8}}><span style={{fontSize:11,fontWeight:700,color:t.badgeFg,fontFamily:"'Inter',sans-serif"}}>{t.icon} {t.label}</span></div>:null}
           <div style={{display:"flex",gap:12,marginBottom:10}}>
@@ -531,14 +553,14 @@ function PostCard(props) {
               </>
             ):null}
             {post.name!=="Tu"&&post.name!==userName&&post.name!==""&&onFollow?(<button onClick={function(){onFollow(post.name);setShowMenu(false);}} style={{width:"100%",padding:"12px 16px",background:"none",border:"none",borderBottom:"1px solid "+C.border,cursor:"pointer",textAlign:"left",fontFamily:"'Inter',sans-serif",fontSize:14,color:C.text,display:"flex",alignItems:"center",gap:10}}><span>{following.includes(post.name)?"Dejar de seguir":TR.seguir}</span></button>):null}
-            {post.name!=="Tu"&&post.name!==userName&&post.name!==""?(<button onClick={function(){setBlocked(true);setShowMenu(false);}} style={{width:"100%",padding:"12px 16px",background:"none",border:"none",borderBottom:"1px solid "+C.border,cursor:"pointer",textAlign:"left",fontFamily:"'Inter',sans-serif",fontSize:14,color:C.red,display:"flex",alignItems:"center",gap:10}}><span>Bloquear usuario</span></button>):null}
+            {post.name!=="Tu"&&post.name!==userName&&post.name!==""?(<button disabled={protectionBusy} onClick={function(){updateBlock(true);}} style={{width:"100%",padding:"12px 16px",background:"none",border:"none",borderBottom:"1px solid "+C.border,cursor:"pointer",textAlign:"left",fontFamily:"'Inter',sans-serif",fontSize:14,color:C.red,display:"flex",alignItems:"center",gap:10}}><span>Bloquear usuario</span></button>):null}
             <button onClick={function(){setShowFlag(true);setShowMenu(false);}} style={{width:"100%",padding:"12px 16px",background:"none",border:"none",borderBottom:"1px solid "+C.border,cursor:"pointer",textAlign:"left",fontFamily:"'Inter',sans-serif",fontSize:14,color:C.red,display:"flex",alignItems:"center",gap:10}}><span>Reportar publicacion</span></button>
             <button onClick={function(){setShowMenu(false);}} style={{width:"100%",padding:"12px 16px",background:"none",border:"none",cursor:"pointer",textAlign:"left",fontFamily:"'Inter',sans-serif",fontSize:14,color:C.muted}}>Cancelar</button>
           </div>):null}
           {showFlag?(<div style={{background:C.bg,borderRadius:12,border:"1px solid "+C.border,marginBottom:10,padding:"14px 16px"}}>
-            {flagDone?(<div style={{textAlign:"center",padding:"10px 0"}}><div style={{fontSize:32,marginBottom:8}}>{ICONS.check}</div><div style={{fontSize:14,fontFamily:"'Syne',sans-serif",color:C.text,marginBottom:4}}>Reporte enviado</div><div style={{fontSize:12,color:C.muted,fontFamily:"'Inter',sans-serif",marginBottom:12}}>Revisaremos en menos de 24 horas</div><button onClick={function(){setShowFlag(false);setFlagDone(false);}} style={{padding:"8px 20px",background:C.blue,color:"#fff",border:"none",borderRadius:100,cursor:"pointer",fontFamily:"'Inter',sans-serif",fontSize:13,fontWeight:700}}>Listo</button></div>):(
+            {flagDone?(<div style={{textAlign:"center",padding:"10px 0"}}><div style={{fontSize:32,marginBottom:8}}>{ICONS.check}</div><div style={{fontSize:14,fontFamily:"'Syne',sans-serif",color:C.text,marginBottom:4}}>Reporte enviado</div><div style={{fontSize:12,color:C.muted,fontFamily:"'Inter',sans-serif",marginBottom:12}}>Tu reporte quedó registrado para revisión.</div><button onClick={function(){setShowFlag(false);setFlagDone(false);}} style={{padding:"8px 20px",background:C.blue,color:"#fff",border:"none",borderRadius:100,cursor:"pointer",fontFamily:"'Inter',sans-serif",fontSize:13,fontWeight:700}}>Listo</button></div>):(
               <div><div style={{fontSize:14,fontWeight:700,fontFamily:"'Syne',sans-serif",color:C.text,marginBottom:12}}>Reportar publicacion</div>
-                {["Contenido sexual o inapropiado","Acoso o bullying","Discurso de odio","Informacion falsa","Spam o publicidad","Otro motivo"].map(function(r,i){ return <button key={i} onClick={function(){setFlagDone(true);}} style={{width:"100%",padding:"10px 0",background:"none",border:"none",borderBottom:"1px solid "+C.border,cursor:"pointer",textAlign:"left",fontFamily:"'Inter',sans-serif",fontSize:13,color:C.text,display:"block",marginBottom:2}}>{r}</button>; })}
+                {["Contenido sexual o inapropiado","Acoso o bullying","Discurso de odio","Informacion falsa","Spam o publicidad","Otro motivo"].map(function(r,i){ return <button key={i} disabled={protectionBusy} onClick={function(){reportPost(r);}} style={{width:"100%",padding:"10px 0",background:"none",border:"none",borderBottom:"1px solid "+C.border,cursor:"pointer",textAlign:"left",fontFamily:"'Inter',sans-serif",fontSize:13,color:C.text,display:"block",marginBottom:2}}>{r}</button>; })}
                 <button onClick={function(){setShowFlag(false);}} style={{marginTop:8,padding:"6px 14px",background:"none",border:"1px solid "+C.border,borderRadius:100,cursor:"pointer",fontFamily:"'Inter',sans-serif",fontSize:12,color:C.muted}}>Cancelar</button>
               </div>
             )}
@@ -1858,7 +1880,7 @@ function App() {
   useEffect(function(){
     var doRefresh=function(){ try { var s=localStorage.getItem("epale_session"); var d=s?JSON.parse(s):null; if(d&&d.refresh){ fetch(SUPA_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPA_KEY},body:JSON.stringify({refresh_token:d.refresh})}).then(function(r){return r.json();}).then(function(res){ if(res.access_token){ window._supaToken=res.access_token; d.token=res.access_token; if(res.refresh_token) d.refresh=res.refresh_token; localStorage.setItem("epale_session",JSON.stringify(d)); setSessionExpired(false); } }).catch(function(){}); } } catch(e){} };
     doRefresh(); var interval=setInterval(doRefresh,1800000);
-    var authListener=supabase.auth.onAuthStateChange(function(event,session){ if(session&&session.access_token){ window._supaToken=session.access_token; setSessionExpired(false); if(event==="SIGNED_IN"&&session.user&&session.user.id){ setUserId(function(cur){ return cur||session.user.id; }); setScreen(function(sc){ return sc==="auth"?"feed":sc; }); } try { var s=localStorage.getItem("epale_session"); var d=s?JSON.parse(s):{}; d.token=session.access_token; if(session.refresh_token) d.refresh=session.refresh_token; localStorage.setItem("epale_session",JSON.stringify(d)); } catch(e){} } else if(event==="SIGNED_OUT"){ window._supaToken=null; } });
+    var authListener=supabase.auth.onAuthStateChange(function(event,session){ if(session&&session.access_token){ window._supaToken=session.access_token; setSessionExpired(false); if(event==="PASSWORD_RECOVERY"){setResetToken(session.access_token);setShowResetPassword(true);} if(event==="SIGNED_IN"&&session.user&&session.user.id){ setUserId(session.user.id); setScreen(function(sc){ return sc==="auth"?"feed":sc; }); } try { var s=localStorage.getItem("epale_session"); var d=s?JSON.parse(s):{}; d.token=session.access_token; if(session.refresh_token) d.refresh=session.refresh_token; localStorage.setItem("epale_session",JSON.stringify(d)); } catch(e){} } else if(event==="SIGNED_OUT"){ window._supaToken=null; } });
     return function(){ clearInterval(interval); if(authListener&&authListener.data&&authListener.data.subscription) authListener.data.subscription.unsubscribe(); };
   },[]);
 
@@ -1934,22 +1956,35 @@ function App() {
 
   useEffect(function(){
     var hash=window.location.hash; if(!hash) return;
-    var params={}; hash.replace("#","").split("&").forEach(function(pair){ var parts=pair.split("="); params[parts[0]]=decodeURIComponent(parts[1]||""); });
-    var token=params["access_token"]; var uid=params["user_id"]||""; var type=params["type"]||"";
-    // Google y los links de confirmación no traen user_id: Supabase termina el inicio de sesión
-    // solo y avisa con SIGNED_IN (ver onAuthStateChange), así que aquí no hacemos nada.
-    if(token&&!uid&&type!=="recovery") return;
-    if(token&&(type==="signup"||type==="magiclink"||type==="recovery"||token.length>10)){
+    var params=parseAuthFragment(hash); if(!params) return;
+    var token=params.access_token, uid=params.user_id||"", type=params.type||"";
+    if(!token || (!uid&&type!=="recovery")) return; // SDK handles OAuth/confirmation
+    var active=true;
+    supabase.auth.getUser(token).then(function(res){
+      var verified=res.data?.user;
+      if(!active||res.error||!verified||(uid&&uid!==verified.id)) return;
+      uid=verified.id;
       window._supaToken=token;
       if(type==="recovery"){
-        // Show password reset form
         setResetToken(token);
         setShowResetPassword(true);
         window.history.replaceState(null,"","/");
       } else {
-        api.getProfile(uid).then(function(profiles){ var prof=Array.isArray(profiles)&&profiles[0]; var city=prof&&prof.city?prof.city:"madrid"; var name=prof&&prof.name?prof.name:""; var photo=prof&&prof.photo_url?prof.photo_url:null; try { localStorage.setItem("epale_session",JSON.stringify({city:city,name:name,photo:photo,token:token,uid:uid})); } catch(e){} setUserCity(city); setUserName(name); setUserPhoto(photo); setUserId(uid); setScreen("feed"); window.history.replaceState(null,"","/"); }).catch(function(){ try { localStorage.setItem("epale_session",JSON.stringify({city:"madrid",name:"",photo:null,token:token,uid:uid})); } catch(e){} setUserId(uid); setScreen("feed"); window.history.replaceState(null,"","/"); });
+        api.getProfile(uid).then(function(profiles){
+          if(!active) return;
+          var prof=Array.isArray(profiles)&&profiles[0];
+          var city=prof?.city||"madrid", name=prof?.name||"", photo=prof?.photo_url||null;
+          try {
+            var old=JSON.parse(localStorage.getItem("epale_session")||"{}");
+            var refresh=params.refresh_token||(old.uid===uid?old.refresh:null);
+            localStorage.setItem("epale_session",JSON.stringify({city:city,name:name,photo:photo,token:token,uid:uid,refresh:refresh}));
+          } catch(e){}
+          setUserCity(city);setUserName(name);setUserPhoto(photo);setUserId(uid);setScreen("feed");
+          window.history.replaceState(null,"","/");
+        }).catch(function(){ if(active)setSessionExpired(true); });
       }
-    }
+    }).catch(function(){ if(active)setSessionExpired(true); });
+    return function(){active=false;};
   },[]);
 
   var requireAuth=function(action){ if(!userId||!window._supaToken||window._supaToken===SUPA_KEY){ setSessionExpired(true); return false; } return true; };
@@ -2254,7 +2289,7 @@ export default function AppRoot() {
   return (
     <ErrorBoundary>
       <style dangerouslySetInnerHTML={{__html:"@media (min-width: 768px) { .epale-mobile-nav { display: none !important; } } @media (max-width: 767px) { .epale-mobile-nav { display: flex !important; } }"}}/>
-      <App/>
+      <CommunityProtection supabase={supabase}><App/></CommunityProtection>
     </ErrorBoundary>
   );
 }

@@ -28,6 +28,8 @@ Deno.serve(async (req) => {
     const key = Deno.env.get("ELEVENLABS_API_KEY");
     if (!key) return new Response("Voz no configurada", { status: 503, headers: cors });
 
+    const {data:budget,error:budgetError}=await sb.rpc("pana_os_consume_budget",{p_kind:"voice"});
+    if(budgetError||budget!==true) return new Response("Voz temporalmente no disponible", {status:budgetError?503:429,headers:cors});
     const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE_ID}/stream`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "xi-api-key": key },
