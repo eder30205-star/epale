@@ -88,7 +88,7 @@ var api = {
   upsertProfile: function(id, name, city, username) { return fetchAuth(SUPA_URL+"/rest/v1/profiles",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPA_KEY,"Authorization":"Bearer "+getToken(),"Prefer":"resolution=merge-duplicates"},body:JSON.stringify({id:id,name:name,city:city,username:username})}).then(function(r){return r.json();}).catch(function(){}); },
   getProfile: function(id) { return fetchAuth(SUPA_URL+"/rest/v1/profiles?id=eq."+id+"&select=*",{headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();}); },
   getPosts: function(city,before) {
-    var body=city==="global"?{p_limit:30,p_before:before||null}:{p_city:city,p_limit:30,p_before:before||null};
+    var body=city==="global"?{p_limit:30,p_before_created_at:before?before.created_at:null,p_before_id:before?before.id:null}:{p_city:city,p_limit:30,p_before_created_at:before?before.created_at:null,p_before_id:before?before.id:null};
     return fetch(SUPA_URL+"/rest/v1/rpc/get_ranked_posts",{
       method:"POST",
       headers:{"apikey":SUPA_KEY,"Content-Type":"application/json"},
@@ -914,7 +914,7 @@ function Feed(props) {
       if(Array.isArray(data)&&data.length>0){
         var mapped=data.map(function(p){ return {id:p.id,city:p.city,type:p.type||"post",name:p.name||"Anonimo",av:p.name||"?",photo_url:p.name===userName?userPhoto:null,content:p.content,likes:p.likes||0,comments:p.comments||0,time:p.created_at||"reciente",_created_at:p.created_at}; });
         // Track oldest post for cursor
-        if(mapped.length>0) oldestCursorRef.current=mapped[mapped.length-1]._created_at;
+        if(mapped.length>0) oldestCursorRef.current={created_at:mapped[mapped.length-1]._created_at,id:mapped[mapped.length-1].id};
         if(data.length<30) setHasMore(false);
         setPosts(function(current){
           var seedFiltered=SEED.filter(function(s){ return !mapped.find(function(m){return String(m.id)===String(s.id);}); });
@@ -957,7 +957,7 @@ function Feed(props) {
         api.getPosts(activeCity,oldestCursorRef.current).then(function(data){
           if(Array.isArray(data)&&data.length>0){
             var mapped=data.map(function(p){ return {id:p.id,city:p.city,type:p.type||"post",name:p.name||"Anonimo",av:p.name||"?",photo_url:p.name===userName?userPhoto:null,content:p.content,likes:p.likes||0,comments:p.comments||0,time:p.created_at||"reciente",_created_at:p.created_at}; });
-            if(mapped.length>0) oldestCursorRef.current=mapped[mapped.length-1]._created_at;
+            if(mapped.length>0) oldestCursorRef.current={created_at:mapped[mapped.length-1]._created_at,id:mapped[mapped.length-1].id};
             if(data.length<30) setHasMore(false);
             setPosts(function(current){
               var existingIds=new Set(current.map(function(p){return String(p.id);}));
