@@ -1,3 +1,4 @@
+import { encodeSafe, preview } from "./lib/safe-uri.js";
 // Epale v2.1 - 2026-06-12
 import { useState, useEffect } from "react";
 
@@ -105,7 +106,7 @@ var api = {
   },
   getFollowing: function(uid) { return fetchAuth(SUPA_URL+"/rest/v1/follows?follower_id=eq."+uid+"&select=following_name",{headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();}); },
   follow: function(uid, name) { return fetchAuth(SUPA_URL+"/rest/v1/follows",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPA_KEY,"Authorization":"Bearer "+getToken(),"Prefer":"resolution=merge-duplicates"},body:JSON.stringify({follower_id:uid,following_name:name})}).then(function(r){return r.json();}).catch(function(){}); },
-  unfollow: function(uid, name) { return fetchAuth(SUPA_URL+"/rest/v1/follows?follower_id=eq."+uid+"&following_name=eq."+encodeURIComponent(name),{method:"DELETE",headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();}).catch(function(){}); },
+  unfollow: function(uid, name) { return fetchAuth(SUPA_URL+"/rest/v1/follows?follower_id=eq."+uid+"&following_name=eq."+encodeSafe(name),{method:"DELETE",headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();}).catch(function(){}); },
   getSaved: function(uid) { return fetchAuth(SUPA_URL+"/rest/v1/saved_posts?user_id=eq."+uid+"&select=post_id",{headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();}); },
   savePost: function(uid, postId) { return fetchAuth(SUPA_URL+"/rest/v1/saved_posts",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPA_KEY,"Authorization":"Bearer "+getToken(),"Prefer":"resolution=merge-duplicates"},body:JSON.stringify({user_id:uid,post_id:String(postId)})}).then(function(r){return r.json();}).catch(function(){}); },
   unsavePost: function(uid, postId) { return fetchAuth(SUPA_URL+"/rest/v1/saved_posts?user_id=eq."+uid+"&post_id=eq."+String(postId),{method:"DELETE",headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();}).catch(function(){}); },
@@ -122,7 +123,7 @@ var api = {
   getNotifications: function(userId) { return fetchAuth(SUPA_URL+"/rest/v1/notifications?user_id=eq."+userId+"&select=*&order=created_at.desc&limit=20",{headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();}); },
   addNotification: function(userId, fromName, type, postId) { return fetchAuth(SUPA_URL+"/rest/v1/notifications",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()},body:JSON.stringify({user_id:userId,from_name:fromName,type:type,post_id:String(postId)})}).then(function(r){return r.json();}).catch(function(){}); },
   markNotifsRead: function(userId) { return fetchAuth(SUPA_URL+"/rest/v1/notifications?user_id=eq."+userId,{method:"PATCH",headers:{"Content-Type":"application/json","apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()},body:JSON.stringify({read:true})}).then(function(r){return r.json();}).catch(function(){}); },
-  searchPosts: function(query) { var q=encodeURIComponent(query); return fetch(SUPA_URL+"/rest/v1/posts?or=(content.ilike.*"+q+"*,name.ilike.*"+q+"*)&select=*&order=created_at.desc&limit=30",{headers:{"apikey":SUPA_KEY}}).then(function(r){return r.json();}); },
+  searchPosts: function(query) { var q=encodeSafe(query); return fetch(SUPA_URL+"/rest/v1/posts?or=(content.ilike.*"+q+"*,name.ilike.*"+q+"*)&select=*&order=created_at.desc&limit=30",{headers:{"apikey":SUPA_KEY}}).then(function(r){return r.json();}); },
   signInWithGoogle: function() {
     return supabase.auth.signInWithOAuth({
       provider: "google",
@@ -137,10 +138,10 @@ var api = {
       .catch(function(){return [];});
   },
   getProfileByName: function(name) {
-    return fetch(SUPA_URL+"/rest/v1/profiles?name=eq."+encodeURIComponent(name)+"&select=*",{headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();});
+    return fetch(SUPA_URL+"/rest/v1/profiles?name=eq."+encodeSafe(name)+"&select=*",{headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();});
   },
   getPostsByName: function(name) {
-    return fetch(SUPA_URL+"/rest/v1/posts?name=eq."+encodeURIComponent(name)+"&select=*&order=created_at.desc&limit=30",{headers:{"apikey":SUPA_KEY}}).then(function(r){return r.json();});
+    return fetch(SUPA_URL+"/rest/v1/posts?name=eq."+encodeSafe(name)+"&select=*&order=created_at.desc&limit=30",{headers:{"apikey":SUPA_KEY}}).then(function(r){return r.json();});
   },
   deletePost: function(postId) {
     return fetchAuth(SUPA_URL+"/rest/v1/posts?id=eq."+postId,{method:"DELETE",headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.ok;}).catch(function(){ return false; });
@@ -162,7 +163,7 @@ var api = {
     return fetchAuth(SUPA_URL+"/rest/v1/posts?id=eq."+postId,{method:"PATCH",headers:{"Content-Type":"application/json","apikey":SUPA_KEY,"Authorization":"Bearer "+getToken(),"Prefer":"return=representation"},body:JSON.stringify({content:content})}).then(function(r){return r.json();}).catch(function(){ return null; });
   },
   searchProfiles: function(query) {
-    var q=encodeURIComponent(query);
+    var q=encodeSafe(query);
     return fetch(SUPA_URL+"/rest/v1/profiles?or=(name.ilike.*"+q+"*,username.ilike.*"+q+"*)&select=*&limit=20",{headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();});
   },
   getTopProfiles: function(city) {
@@ -186,8 +187,8 @@ const GR=["linear-gradient(135deg,#ffcc00,#1a4fa0)","linear-gradient(135deg,#1a4
 // Antes había posts de ejemplo inventados aquí. Se quitaron: el feed muestra solo posts reales
 // (de usuarios y de Pana IA, que publica varias veces al día en cada país).
 const SEED=[];
-const waShare=function(post,cityId){ var txt=post.name+" en Epale "+cityId+": "+post.content.slice(0,100)+"... Unete: https://epaleapp.online/"+cityId; return "https://wa.me/?text="+encodeURIComponent(txt); };
-const waInvite=function(cityId){ var txt="Epale pana! Estoy en Epale, la red de venezolanos en "+cityId+". Unete: https://epaleapp.online/"+cityId; return "https://wa.me/?text="+encodeURIComponent(txt); };
+const waShare=function(post,cityId){ var txt=post.name+" en Epale "+cityId+": "+preview(post.content,100,"...")+" Unete: https://epaleapp.online/"+cityId; return "https://wa.me/?text="+encodeSafe(txt); };
+const waInvite=function(cityId){ var txt="Epale pana! Estoy en Epale, la red de venezolanos en "+cityId+". Unete: https://epaleapp.online/"+cityId; return "https://wa.me/?text="+encodeSafe(txt); };
 var formatTime=function(ts){ if(!ts) return ""; if(typeof ts==="string"&&!ts.includes("T")&&!ts.includes("-")) return ts; var tsFixed=(typeof ts==="string"&&ts.includes("T")&&!ts.includes("Z")&&!ts.includes("+"))?ts+"Z":ts; var d=new Date(tsFixed); if(isNaN(d.getTime())) return ts; var now=new Date(); var diff=Math.floor((now-d)/1000); if(diff<0) diff=0; if(diff<60) return "ahora"; if(diff<3600) return Math.floor(diff/60)+"min"; if(diff<86400) return Math.floor(diff/3600)+"h"; if(diff<604800) return Math.floor(diff/86400)+"d"; return d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear(); };
 
 function Av(props) {
@@ -285,7 +286,7 @@ function GifPicker(props) {
   var fetchGifs=function(q,pos){
     setLoading(true);
     var url=q
-      ? "https://tenor.googleapis.com/v2/search?q="+encodeURIComponent(q)+"&key="+TENOR_KEY+"&client_key=epaleapp&limit=20&media_filter=gif&contentfilter=medium"+(pos?"&pos="+pos:"")
+      ? "https://tenor.googleapis.com/v2/search?q="+encodeSafe(q)+"&key="+TENOR_KEY+"&client_key=epaleapp&limit=20&media_filter=gif&contentfilter=medium"+(pos?"&pos="+pos:"")
       : "https://tenor.googleapis.com/v2/featured?key="+TENOR_KEY+"&client_key=epaleapp&limit=20&media_filter=gif&contentfilter=medium"+(pos?"&pos="+pos:"");
     fetch(url).then(function(r){return r.json();}).then(function(data){
       if(data.results){
