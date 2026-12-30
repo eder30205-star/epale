@@ -2,7 +2,7 @@
 export function wellFormed(value) {
   const text = String(value ?? "");
   if (typeof text.toWellFormed === "function") return text.toWellFormed();
-  return Array.from(text, c => c.length === 1 && /[\\uD800-\\uDFFF]/.test(c) ? "\\uFFFD" : c).join("");
+  return Array.from(text, c => c.length === 1 && /[\uD800-\uDFFF]/.test(c) ? "\uFFFD" : c).join("");
 }
 
 export function encodeSafe(value) {
