@@ -15,6 +15,7 @@ test("preview preserves complete grapheme clusters", () => {
 });
 
 test("safe encoder repairs unpaired UTF-16 surrogates", () => {
-  assert.equal(wellFormed("\\ud800x\\udc00"), "�x�");
-  assert.doesNotThrow(() => encodeSafe("\\ud800"));
+  const malformed = String.fromCharCode(0xD800) + "x" + String.fromCharCode(0xDC00);
+  assert.equal(wellFormed(malformed), "�x�");
+  assert.doesNotThrow(() => encodeSafe(String.fromCharCode(0xD800)));
 });
