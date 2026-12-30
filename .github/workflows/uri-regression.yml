@@ -1,0 +1,19 @@
+name: URI crash regression checks
+on:
+  pull_request:
+  push:
+    branches: ['fix/uri-malformed-crash']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/*.test.js
+      - run: npm run build
