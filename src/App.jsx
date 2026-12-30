@@ -88,7 +88,7 @@ var api = {
   upsertProfile: function(id, name, city, username) { return fetchAuth(SUPA_URL+"/rest/v1/profiles",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPA_KEY,"Authorization":"Bearer "+getToken(),"Prefer":"resolution=merge-duplicates"},body:JSON.stringify({id:id,name:name,city:city,username:username})}).then(function(r){return r.json();}).catch(function(){}); },
   getProfile: function(id) { return fetchAuth(SUPA_URL+"/rest/v1/profiles?id=eq."+id+"&select=*",{headers:{"apikey":SUPA_KEY,"Authorization":"Bearer "+getToken()}}).then(function(r){return r.json();}); },
   getPosts: function(city,before) {
-    var body=city==="global"?{p_limit:30}:{p_city:city,p_limit:30};
+    var body=city==="global"?{p_limit:30,p_before:before||null}:{p_city:city,p_limit:30,p_before:before||null};
     return fetch(SUPA_URL+"/rest/v1/rpc/get_ranked_posts",{
       method:"POST",
       headers:{"apikey":SUPA_KEY,"Content-Type":"application/json"},
