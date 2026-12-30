@@ -1,9 +1,10 @@
 // src/hooks/usePana.js
 // Uso: const pana = usePana(supabase);  ← pasa el cliente que ya tienes en App.jsx
 import { useState, useCallback, useRef, useEffect } from "react";
+import { PANA_FUNCTION_NAME } from "../lib/pana-function.js";
 
 async function invokePana(supabase, body, retry = true) {
-  const { data, error } = await supabase.functions.invoke("pana", { body });
+  const { data, error } = await supabase.functions.invoke(PANA_FUNCTION_NAME, { body });
   if (error) {
     const status = error.context?.status;
     // JWT vencido → refrescar sesión y reintentar una vez
